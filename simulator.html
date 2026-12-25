@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>銳角三等分摺紙動態互動學習器（先學會摺紙・再理解證明）</title>
+  <title>銳角三等分摺紙動態互動學習器（先學會摺紙・再理解證明）</title><link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../fold-180.png"><meta name="theme-color" content="#123e61"><script defer src="../app.js"></script>
   <style>
     :root[data-theme="light"] {
       --bg: #f1f5f9;
@@ -22,7 +22,7 @@
       --purple: #7c3aed;
       --canvas-bg: #eef2f7;
       --paper-front: #fffdf5;
-      --paper-back: #bfdbfe;
+      --paper-back: #71abe4;
       --paper-border: #334155;
       --grid-line: rgba(148, 163, 184, 0.2);
     }
@@ -348,7 +348,25 @@
       background: var(--content); color: var(--fg); font-size: 16px; font-weight: 700;
     }
   </style>
-</head>
+<style>
+@media screen and (max-width: 850px) {
+ body {overflow-wrap:anywhere}
+ button, a.tbtn, .nav-btn, .ctrl-btn, .float-btn, .abtn, .tbtn,select {min-height:44px;touch-action:manipulation;white-space:normal;max-width:100%;box-sizing:border-box}
+ input[type=range]{min-height:36px;min-width:0;max-width:100%}
+ input[type=text],input[type=number],select{font-size:16px;min-width:0;max-width:100%}
+ .main-grid,.canvas-card,.card,.controls,.panel,.nav-btn,.float-btn{min-width:0}
+ .formula,.math-block,.equation,pre{max-width:100%;overflow-x:auto}
+ .toolbar{position:static;padding:10px;gap:8px}
+ .toolbar .tgroup{min-width:0;max-width:100%;flex-wrap:wrap;justify-content:center}
+ .toolbar .tselect{min-width:0;max-width:100%;font-size:16px}
+ .pages-wrap{align-items:flex-start;padding:10px 0 28px;overflow-x:auto}
+ .pages-wrap .sheet{flex:none;align-self:flex-start;margin-inline:auto;zoom:var(--paper-scale,1);overflow-wrap:normal}
+ .paper-tools{display:flex;justify-content:center;gap:8px;position:sticky;top:0;z-index:55;background:#eef2f7;padding:6px}
+ .paper-tools button{background:white;border:1px solid #94a3b8;border-radius:10px;color:#1e293b;font-weight:bold;padding:6px 16px}
+ .paper-tools [aria-pressed=true]{color:white;background:#1d4ed8}
+}
+@media print, screen and (min-width:851px){.paper-tools{display:none}}
+</style></head>
 <body>
   <div class="app">
     <header class="card header">
@@ -372,7 +390,7 @@
         <button id="btnHandout" class="tool-btn">📋 實體小抄</button>
         <button id="btnTheme" class="tool-btn">🌙 暗色投影</button>
         <a class="tool-btn" href="./index.html" style="text-decoration:none;">🏠 首頁</a>
-        <a class="tool-btn" href="https://yushufen-math.github.io/" onclick="if(location.protocol==='file:'){location.href='../數學摺紙教學總目錄/index.html';return false;}" style="text-decoration:none;">📚 總目錄</a>
+        <a class="tool-btn" href="../index.html" style="text-decoration:none;">📚 總目錄</a>
         <button id="btnFullscreen" class="tool-btn">⛶ 全螢幕</button>
       </div>
     </header>
@@ -657,6 +675,7 @@
     </div>
   </div>
 
+  <script src="../paper.js"></script>
   <script>
     (function () {
       const canvas = document.getElementById('canvas');
@@ -979,7 +998,7 @@
         theme: 'light',
         layers: {
           foldArrows: false,
-          xray: true,
+          xray: chkXray.checked,
           protractor: false,
           triangles: false
         },
@@ -1059,7 +1078,7 @@
       function deg2rad(d) { return d * Math.PI / 180; }
       function rad2deg(r) { return r * 180 / Math.PI; }
       function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
-      function easeInOut(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+      function easeInOut(t) { return t*t*(3-2*t); }
 
       function maxValidH(thetaDeg) {
         const beta = deg2rad(thetaDeg / 3);
@@ -1356,7 +1375,7 @@
           ctx.lineTo(pi.x, pi.y);
         }
         ctx.closePath();
-        if (fillStyle) { ctx.fillStyle = fillStyle; ctx.fill(); }
+        if (fillStyle) { ctx.fillStyle = fillStyle; if(fillStyle === getCSS('--paper-front')) paintPaper(ctx,pts.map(p=>W2S(p.x,p.y,p.z||0)),pts,1); else ctx.fill(); }
         if (strokeStyle) { ctx.strokeStyle = strokeStyle; ctx.lineWidth = lineWidth; ctx.stroke(); }
       }
 
@@ -1481,20 +1500,21 @@
             baseRGB = isDark ? [44, 58, 82] : [255, 252, 242];
           } else {
             // Authentic Japanese origami sky-indigo colored back
-            baseRGB = isDark ? [48, 102, 204] : [154, 198, 252];
+            baseRGB = isDark ? [48, 102, 204] : [113, 171, 228];
           }
           const rC = Math.round(clamp(baseRGB[0] * shade + spec, 0, 255));
           const gC = Math.round(clamp(baseRGB[1] * shade + spec, 0, 255));
           const bC = Math.round(clamp(baseRGB[2] * shade + spec, 0, 255));
-          const alpha = state.layers.xray ? (frontFacing ? 0.84 : 0.66) : 0.98;
+          const alpha = state.layers.xray ? (paperView.opacity(!frontFacing)) : 1;
 
-          stripList.push({ pts3, depth, color: `rgba(${rC},${gC},${bC},${alpha.toFixed(3)})`, frontFacing });
+          stripList.push({ uv:poly, pts3, depth, color: `rgba(${rC},${gC},${bC},${alpha.toFixed(3)})`, frontFacing });
         }
 
         // Depth-sort back-to-front (Painter's algorithm)
         stripList.sort((a, b) => a.depth - b.depth);
         for (const st of stripList) {
           drawPoly(st.pts3, st.color, st.color, 0.75);
+          paperGrain(ctx,st.pts3.map(p=>W2S(p.x,p.y,p.z)),st.uv,.82*paperView.opacity(!st.frontFacing));
         }
 
         // 3. Draw curved creases painted directly ON the 3D flexing flap!
@@ -1995,9 +2015,9 @@
           ctx.setLineDash([5, 4]);
           drawPoly(sq, null, isDark ? 'rgba(148,163,184,0.38)' : 'rgba(100,116,139,0.40)', 1.3);
           ctx.restore();
-          drawPoly(stationaryPoly, getCSS('--paper-front'), getCSS('--paper-border'), 1.8);
+          drawPoly(stationaryPoly, null, getCSS('--paper-border'), 1.8);
         } else {
-          drawPoly(sq, getCSS('--paper-front'), getCSS('--paper-border'), 1.8);
+          drawPoly(sq, null, getCSS('--paper-border'), 1.8);
         }
 
         // 2. Theory Tab 3: Dual Parabolas
